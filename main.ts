@@ -6,18 +6,25 @@
 // grader's output directory, then writes the dossier the judge reads
 // with the kit's vendored library.
 //
-// On top of the plain copy it does three things of its own, so a broken
+// On top of the plain copy it does five things of its own, so a broken
 // hand-in fails here, loudly, instead of failing silently at the gate:
 //
 //   1. validateHandin() — checks the entry against the gate's own caps
 //      before anything is copied: app/index.html must exist, app/ must
 //      hold at most 993 files and directories and 16 MiB, and
 //      screenshots/ must hold 3 or 4 images, each at most 256 KiB.
-//   2. buildManifest() — writes a small, fully deterministic manifest
+//   2. validateReferences() — reads every page under app/ and checks
+//      that each script, stylesheet and page it names by a local path
+//      is a file that is really there, so a renamed file or a typo'd
+//      link is caught here rather than by the gate's references row.
+//   3. validateScreenshots() — reads each screenshot's own header (PNG
+//      IHDR or JPEG SOF) and checks its pixel size against the gate's
+//      rule: long side at most 1280, short side at least 360.
+//   4. buildManifest() — writes a small, fully deterministic manifest
 //      (file list with byte sizes and sha256 digests, no timestamps) next
 //      to dossier.json, so two runs of this program can be compared byte
 //      for byte and any drift in the output is caught at once.
-//   3. summarise() — prints one short line per stage to stdout, so the
+//   5. summarise() — prints one short line per stage to stdout, so the
 //      build log shows what was handed in without opening the output.
 //
 // Run it outside the grader with:
@@ -117,10 +124,84 @@ function validateHandin(): { appEntries: string[]; shotFiles: string[] } {
       );
     }
   }
+  validateReferences(appDir);
+  validateScreenshots(shotDir, shotFiles);
   return { appEntries, shotFiles };
 }
 
-// 2. A deterministic manifest: the same repository always yields the
+// 2. Every local file a page names must exist under app/. Only src and
+// href attributes with plain relative paths are checked: fragments,
+// data: URIs and anything with a scheme are not files of the site (and
+// a scheme would fail the gate on its own, so it is reported as such).
+function validateReferences(appDir: string): void {
+  const pages = walkTree(appDir).filter((rel) => /\.html?$/i.test(rel));
+  const attribute = /(?:src|href)\s*=\s*"([^"]+)"/gi;
+  for (const rel of pages) {
+    const html = readFileSync(join(appDir, rel), "utf8");
+    for (const match of html.matchAll(attribute)) {
+      const target = match[1].trim();
+      if (!target || target.startsWith("#") || target.startsWith("data:")) continue;
+      if (/^[a-z][a-z0-9+.-]*:/i.test(target) || target.startsWith("//")) {
+        throw new Error(
+          `hand-in refused: app/${rel} loads "${target}" from outside the site`,
+        );
+      }
+      const path = target.split(/[?#]/)[0];
+      if (!path) continue;
+      const resolved = path.startsWith("/")
+        ? join(appDir, path.slice(1))
+        : join(appDir, rel.includes(sep) ? rel.slice(0, rel.lastIndexOf(sep)) : "", path);
+      if (!existsSync(resolved) || !statSync(resolved).isFile()) {
+        throw new Error(
+          `hand-in refused: app/${rel} names "${target}", which is not a file under app/`,
+        );
+      }
+    }
+  }
+}
+
+// 3. A screenshot's pixel size, read from its own header bytes: PNG
+// keeps width and height in the IHDR chunk, JPEG in a start-of-frame
+// segment. Anything else is not an image the gate would accept.
+function imageSize(file: string): { width: number; height: number } {
+  const bytes = readFileSync(file);
+  if (bytes.length > 24 && bytes.toString("latin1", 1, 4) === "PNG") {
+    return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
+  }
+  if (bytes.length > 4 && bytes[0] === 0xff && bytes[1] === 0xd8) {
+    let at = 2;
+    while (at + 9 < bytes.length) {
+      if (bytes[at] !== 0xff) break;
+      const marker = bytes[at + 1];
+      const length = bytes.readUInt16BE(at + 2);
+      const isFrame =
+        marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc;
+      if (isFrame) {
+        return { height: bytes.readUInt16BE(at + 5), width: bytes.readUInt16BE(at + 7) };
+      }
+      at += 2 + length;
+    }
+  }
+  throw new Error(`hand-in refused: ${file} is not a PNG or JPEG image`);
+}
+
+const SHOT_LONG_MAX = 1280;
+const SHOT_SHORT_MIN = 360;
+
+function validateScreenshots(shotDir: string, shotFiles: string[]): void {
+  for (const name of shotFiles) {
+    const { width, height } = imageSize(join(shotDir, name));
+    const longSide = Math.max(width, height);
+    const shortSide = Math.min(width, height);
+    if (longSide > SHOT_LONG_MAX || shortSide < SHOT_SHORT_MIN) {
+      throw new Error(
+        `hand-in refused: screenshots/${name} is ${width}x${height}, outside the gate's size rule`,
+      );
+    }
+  }
+}
+
+// 4. A deterministic manifest: the same repository always yields the
 // same bytes, so the grader's two runs can be diffed directly.
 function buildManifest(appEntries: string[], shotFiles: string[]): string {
   const appDir = join(repoRoot, "app");

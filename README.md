@@ -8,12 +8,12 @@ Hearth Ledger is the Alvarez household's working budget for November 2026, built
 
 ## What it does
 
-- **Dashboard** — the month at a glance: money in, money out, what's left, bills still to pay, where the money went, and how the savings goals stand.
-- **Transactions** — every purchase in November, filterable by category, with a working add-transaction form (and remove). Adding one updates every total on the site at once.
-- **Budgets** — the limits the family set on 1 November, each with a progress bar that turns amber past 85% and red over the limit.
-- **Goals** — four savings goals with live progress; the add-funds form moves the bar immediately.
-- **Bills** — the month's regular bills with paid/due status; ticking one paid updates the "still to pay" total.
-- **Reports** — spending by category, month-by-month comparison with September and October, and four plain-language observations about the month.
+- **Dashboard** — the month at a glance: money in, money out, what's left after the bills still to pay, a "safe to spend per day" figure for the days that remain, where the money went, a day-by-day spending-pace chart against the plan, a goals snapshot, overdue-bill warnings, and a look ahead at December.
+- **Transactions** — all 38 purchases in November: free-text search, four sort orders, category filter chips, a CSV download of what is shown, and a working add-transaction form (and remove). Adding one updates every total on the site at once.
+- **Budgets** — all ten limits the family set on 1 November on one screen, each with a progress bar that turns amber past 85% and red over the limit, plus its purchase count and biggest purchase.
+- **Goals** — four savings goals with live progress and a payoff projection ("at $250 a month this pot fills in November 2027"); the add-funds form moves the bar immediately.
+- **Bills** — the month's regular bills sorted by due date with Paid / Due soon / Overdue badges; ticking one paid updates the "still to pay" total.
+- **Reports** — spending by category, the spending-pace chart, a category-by-category November vs October comparison, the September–November table, and plain-language observations computed from the figures.
 
 All figures are the household's own and are computed from one data file (`app/data.js`), so the pages can never disagree with each other.
 
@@ -29,7 +29,7 @@ node serve.ts        # serves app/ on http://localhost:8080
 mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 ```
 
-`main.ts` copies `app/` and `screenshots/` to the output directory, validates the entry against the gate's caps first, writes a deterministic build manifest, and writes `dossier.json` with the kit's vendored library.
+`main.ts` copies `app/` and `screenshots/` to the output directory, validates the entry against the gate's caps first (including that every local file a page names exists, and each screenshot's pixel size read from its own header), writes a deterministic build manifest, and writes `dossier.json` with the kit's vendored library.
 
 ## Layout
 
@@ -39,7 +39,7 @@ app/
   style.css    the whole look, including the phone layout
   data.js      the Alvarez household's November figures
   store.js     state, totals, and the three things a user can change
-  charts.js    bars, ring and columns, drawn with HTML + CSS
+  charts.js    bars, ring and columns in HTML + CSS, and the SVG pace chart
   views.js     one render function per page
   main.js      hash router and event wiring
 main.ts        the hand-in program
