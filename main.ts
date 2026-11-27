@@ -156,9 +156,17 @@ const appBytes = checked.appEntries
   .reduce((sum, rel) => sum + statSync(join(appDir, rel)).size, 0);
 
 // Start from an empty output directory so a stale file from an earlier
-// run can never leak into this hand-in.
-rmSync(outputDir, { recursive: true, force: true });
-mkdirSync(outputDir, { recursive: true });
+// run can never leak into this hand-in. Only the directory's children
+// are removed, never the directory itself: the grader mounts /output as
+// its own filesystem, and removing a mount point fails outright.
+function emptyOutputDir(): void {
+  mkdirSync(outputDir, { recursive: true });
+  for (const name of readdirSync(outputDir)) {
+    rmSync(join(outputDir, name), { recursive: true, force: true });
+  }
+}
+
+emptyOutputDir();
 cpSync(join(repoRoot, "app"), join(outputDir, "app"), { recursive: true });
 mkdirSync(join(outputDir, "screenshots"), { recursive: true });
 if (existsSync(join(repoRoot, "screenshots"))) {
