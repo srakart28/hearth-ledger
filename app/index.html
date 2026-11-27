@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hearth Ledger — Household Budget</title>
+<meta name="description" content="Hearth Ledger: the Alvarez household's working budget for November 2026 — dashboard, transactions, budgets, goals, bills and reports, all in one place.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="#/">
+      <svg class="brand-mark" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true">
+        <path d="M16 3 3 15h3.4v13h7.2v-8.4h4.8V28h7.2V15H29L16 3z" fill="#f4ead8"/>
+        <path d="M16 8.2c1.8 2.2 3.4 3.9 3.4 6.1a3.4 3.4 0 1 1-6.8 0c0-2.2 1.6-3.9 3.4-6.1z" fill="#c96f3f"/>
+      </svg>
+      <span class="brand-text">Hearth Ledger</span>
+      <span class="brand-sub">The Alvarez household · November 2026</span>
+    </a>
+    <nav class="nav" aria-label="Sections">
+      <a href="#/">Dashboard</a>
+      <a href="#/transactions">Transactions</a>
+      <a href="#/budgets">Budgets</a>
+      <a href="#/goals">Goals</a>
+      <a href="#/bills">Bills</a>
+      <a href="#/reports">Reports</a>
+    </nav>
+  </div>
+</header>
+
+<main id="app" class="wrap" aria-live="polite"></main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Hearth Ledger</strong> — a household budget that lives where the family lives: one page for the month, one for every pound. Figures are the Alvarez household's own for November 2026; adding a transaction, ticking a bill paid or topping up a goal updates every total at once. Nothing here leaves your browser.</p>
+    <p class="muted">Made with plain HTML, CSS and JavaScript — no libraries, no network requests, no tracking.</p>
+  </div>
+</footer>
+
+<script src="data.js"></script>
+<script src="store.js"></script>
+<script src="charts.js"></script>
+<script src="views.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
