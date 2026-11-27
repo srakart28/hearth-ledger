@@ -127,5 +127,84 @@ const HearthCharts = (function () {
     );
   }
 
-  return { colourFor, escapeHtml, barRows, ringChart, columnChart };
+  // A hand-drawn SVG line chart of cumulative spending against the
+  // plan pace, from the store's dailyCumulative() points. The actual
+  // line is terracotta, the pace a dashed green; both end values are
+  // labelled so the picture reads without hovering.
+  function paceChart(points, money) {
+    if (!points.length) return '<p class="muted">No spending yet.</p>';
+    const width = 560;
+    const height = 190;
+    const padL = 22;
+    const padR = 64;
+    const padT = 14;
+    const padB = 22;
+    const lastDay = points[points.length - 1].day;
+    const top = Math.max.apply(
+      null,
+      points.map((point) => Math.max(point.spent, point.pace)).concat([1]),
+    );
+    const x = (day) => padL + ((day - 1) / Math.max(1, lastDay - 1)) * (width - padL - padR);
+    const y = (value) => padT + (1 - value / top) * (height - padT - padB);
+    const line = (key) =>
+      points.map((point) => x(point.day).toFixed(1) + "," + y(point[key]).toFixed(1)).join(" ");
+    const last = points[points.length - 1];
+    const area =
+      "M" + x(1).toFixed(1) + "," + y(0).toFixed(1) + " L" +
+      points.map((point) => x(point.day).toFixed(1) + "," + y(point.spent).toFixed(1)).join(" L") +
+      " L" + x(lastDay).toFixed(1) + "," + y(0).toFixed(1) + " Z";
+    const ticks = [1, 8, 15, 22, lastDay]
+      .filter((day, at, all) => day <= lastDay && all.indexOf(day) === at)
+      .map(
+        (day) =>
+          '<text x="' + x(day).toFixed(1) + '" y="' + (height - 6) + '" class="chart-tick">Nov ' + day + "</text>",
+      )
+      .join("");
+    return (
+      '<svg class="pace-chart" viewBox="0 0 ' + width + " " + height + '" role="img" ' +
+      'aria-label="Cumulative spending this month against the plan pace">' +
+      '<path d="' + area + '" fill="rgba(201,111,63,0.13)"></path>' +
+      '<polyline points="' + line("pace") + '" fill="none" stroke="#2f5d3a" stroke-width="2" stroke-dasharray="5 4"></polyline>' +
+      '<polyline points="' + line("spent") + '" fill="none" stroke="#c96f3f" stroke-width="2.5"></polyline>' +
+      '<circle cx="' + x(lastDay).toFixed(1) + '" cy="' + y(last.spent).toFixed(1) + '" r="3.5" fill="#c96f3f"></circle>' +
+      '<text x="' + (x(lastDay) + 8).toFixed(1) + '" y="' + (y(last.spent) + 4).toFixed(1) + '" class="chart-end chart-end-spent">' + money(last.spent) + "</text>" +
+      '<text x="' + (x(lastDay) + 8).toFixed(1) + '" y="' + (y(last.pace) + 4).toFixed(1) + '" class="chart-end chart-end-pace">' + money(last.pace) + "</text>" +
+      ticks +
+      "</svg>" +
+      '<p class="chart-legend"><span class="dot" style="background:#c96f3f"></span>Spent so far' +
+      ' <span class="dot" style="background:#2f5d3a"></span>Plan pace — the month\'s budgets spent evenly</p>'
+    );
+  }
+
+  // Two slim bars per category, this month against last, with the
+  // change written out — the Reports page's month comparison.
+  function compareBars(rows, money) {
+    const top = Math.max.apply(
+      null,
+      rows.map((row) => Math.max(row.november, row.october)).concat([1]),
+    );
+    return rows
+      .map((row) => {
+        const pctOf = (value) => ((value / top) * 100).toFixed(1);
+        const delta =
+          row.delta === 0
+            ? '<span class="delta flat">the same</span>'
+            : row.delta < 0
+              ? '<span class="delta down">' + money(-row.delta) + " less</span>"
+              : '<span class="delta up">' + money(row.delta) + " more</span>";
+        return (
+          '<div class="compare-row">' +
+          '<span class="compare-label">' + escapeHtml(row.category) + "</span>" +
+          '<span class="compare-bars">' +
+          '<span class="compare-track"><span class="compare-fill now" style="width:' + pctOf(row.november) + "%;background:" + colourFor(row.category) + '"></span></span>' +
+          '<span class="compare-track"><span class="compare-fill then" style="width:' + pctOf(row.october) + '%"></span></span>' +
+          "</span>" +
+          '<span class="compare-values"><strong>' + money(row.november) + '</strong> <span class="muted">vs ' + money(row.october) + "</span><br>" + delta + "</span>" +
+          "</div>"
+        );
+      })
+      .join("");
+  }
+
+  return { colourFor, escapeHtml, barRows, ringChart, columnChart, paceChart, compareBars };
 })();

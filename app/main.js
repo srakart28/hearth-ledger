@@ -93,6 +93,48 @@
       });
     }
 
+    const search = document.getElementById("tx-search");
+    if (search) {
+      search.addEventListener("input", () => {
+        HearthViews.setSearch(search.value);
+        render();
+        // Re-rendering rebuilds the input, so put the caret back where
+        // the typing left it instead of losing focus after one letter.
+        const again = document.getElementById("tx-search");
+        if (again) {
+          again.focus();
+          again.setSelectionRange(again.value.length, again.value.length);
+        }
+      });
+    }
+
+    const sort = document.getElementById("tx-sort");
+    if (sort) {
+      sort.addEventListener("change", () => {
+        HearthViews.setSort(sort.value);
+        render();
+      });
+    }
+
+    const exporter = document.getElementById("tx-export");
+    if (exporter) {
+      exporter.addEventListener("click", () => {
+        const rows = HearthViews.shownTransactions();
+        const cell = (value) => '"' + String(value).replace(/"/g, '""') + '"';
+        const csv =
+          "date,payee,category,amount,note\n" +
+          rows
+            .map((row) => [row.date, row.payee, row.category, row.amount.toFixed(2), row.note].map(cell).join(","))
+            .join("\n") +
+          "\n";
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+        link.download = "hearth-ledger-november-2026.csv";
+        link.click();
+        URL.revokeObjectURL(link.href);
+      });
+    }
+
     for (const button of document.querySelectorAll("[data-delete-tx]")) {
       button.addEventListener("click", () => {
         if (window.confirm("Remove this transaction?")) {

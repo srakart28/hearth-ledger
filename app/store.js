@@ -164,6 +164,135 @@ const HearthStore = (function () {
     return goal;
   }
 
+  // ---- the calendar the site works to -----------------------------------
+
+  // "Today" is the day the household's snapshot is taken from, kept in
+  // the data so every page counts days and due dates the same way.
+  function todayIso() {
+    return state.household.today;
+  }
+
+  function dayOfMonth(iso) {
+    return Number(iso.split("-")[2]);
+  }
+
+  function daysLeftInMonth() {
+    return Math.max(0, state.household.daysInMonth - dayOfMonth(todayIso()));
+  }
+
+  // What is left once the unpaid bills are spoken for — the figure the
+  // family actually plans the rest of the month around.
+  function leftAfterBills() {
+    return moneyLeft() - billsStillToPay();
+  }
+
+  // Left-after-bills spread over the days that remain: the "safe to
+  // spend today" number on the dashboard.
+  function safeToSpendPerDay() {
+    const days = daysLeftInMonth();
+    if (days <= 0) return leftAfterBills();
+    return leftAfterBills() / days;
+  }
+
+  // A bill is overdue when its due date has passed and it is still
+  // unpaid, due soon when it lands within three days of today.
+  function billStatus(bill) {
+    if (bill.paid) return { key: "paid", label: "Paid" };
+    if (bill.due < todayIso()) return { key: "overdue", label: "Overdue" };
+    const gap = dayOfMonth(bill.due) - dayOfMonth(todayIso());
+    if (gap <= 3) return { key: "soon", label: gap <= 0 ? "Due today" : "Due soon" };
+    return { key: "due", label: "Due" };
+  }
+
+  function overdueBills() {
+    return billsDue().filter((bill) => billStatus(bill).key === "overdue");
+  }
+
+  // ---- trends and comparisons -------------------------------------------
+
+  // Cumulative spending day by day up to today, next to the "plan pace":
+  // the line the family would be on if the month's planned spending
+  // (the budgets added together) were spent evenly, day by day.
+  function dailyCumulative() {
+    const lastDay = dayOfMonth(todayIso());
+    const perDay = new Array(lastDay + 1).fill(0);
+    for (const row of state.transactions) {
+      const day = dayOfMonth(row.date);
+      if (day <= lastDay) perDay[day] += Math.abs(row.amount);
+    }
+    const planTotal = totalBudgeted();
+    const points = [];
+    let running = 0;
+    for (let day = 1; day <= lastDay; day += 1) {
+      running += perDay[day];
+      points.push({
+        day,
+        spent: Math.round(running * 100) / 100,
+        pace: Math.round(((planTotal * day) / state.household.daysInMonth) * 100) / 100,
+      });
+    }
+    return points;
+  }
+
+  // November against October in the same categories, biggest change
+  // first in dollars, for the Reports comparison.
+  function categoryComparison() {
+    const now = spentByCategory();
+    return state.categories
+      .map((category) => {
+        const november = now[category] || 0;
+        const october = state.octoberByCategory[category] || 0;
+        return {
+          category,
+          november,
+          october,
+          delta: november - october,
+          deltaPct: october > 0 ? ((november - october) / october) * 100 : 0,
+        };
+      })
+      .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
+  }
+
+  // Free-text search across payee, note and category, newest first —
+  // the transactions page's search box runs on this.
+  function searchTransactions(query) {
+    const needle = String(query || "").trim().toLowerCase();
+    const rows = state.transactions.slice().reverse();
+    if (!needle) return rows;
+    return rows.filter((row) =>
+      (row.payee + " " + row.note + " " + row.category).toLowerCase().includes(needle),
+    );
+  }
+
+  // When a goal lands if the family keeps paying in its monthly amount:
+  // whole months still needed, and the month that lands in.
+  const MONTH_NAMES = [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+  ];
+
+  function goalProjection(goal) {
+    const remaining = Math.max(0, goal.target - goal.saved);
+    if (remaining <= 0) return { months: 0, when: "Reached" };
+    if (!(goal.monthly > 0)) return { months: null, when: "No monthly amount set" };
+    const months = Math.ceil(remaining / goal.monthly);
+    const parts = todayIso().split("-");
+    const at = new Date(Number(parts[0]), Number(parts[1]) - 1 + months, 1);
+    return {
+      months,
+      when: MONTH_NAMES[at.getMonth()] + " " + at.getFullYear(),
+    };
+  }
+
+  function largestTransaction(category) {
+    let best = null;
+    for (const row of state.transactions) {
+      if (category && row.category !== category) continue;
+      if (!best || Math.abs(row.amount) > Math.abs(best.amount)) best = row;
+    }
+    return best;
+  }
+
   // ---- small formatting helpers ----------------------------------------
 
   function money(n) {
@@ -204,6 +333,17 @@ const HearthStore = (function () {
     removeTransaction,
     toggleBillPaid,
     addToGoal,
+    todayIso,
+    daysLeftInMonth,
+    leftAfterBills,
+    safeToSpendPerDay,
+    billStatus,
+    overdueBills,
+    dailyCumulative,
+    categoryComparison,
+    searchTransactions,
+    goalProjection,
+    largestTransaction,
     money,
     shortDate,
     pct,

@@ -8,6 +8,11 @@ const HEARTH_DATA = {
     members: ["Maya Alvarez", "Jordan Alvarez", "Leo (11)", "Nina (8)"],
     month: "November 2026",
     currency: "USD",
+    // The day this snapshot of the month is taken from. "Days left",
+    // overdue bills and the spending pace all count from here, so the
+    // whole site agrees on what "today" means.
+    today: "2026-11-26",
+    daysInMonth: 30,
   },
 
   // Money that came in this month. Salaries land on fixed days.
@@ -42,6 +47,47 @@ const HEARTH_DATA = {
     { id: "tx-21", date: "2026-11-24", payee: "City Water — water bill", category: "Utilities", amount: -64.2, note: "October usage" },
     { id: "tx-22", date: "2026-11-25", payee: "WarmWear — winter coats", category: "Clothing", amount: -112.4, note: "Coats for Leo and Nina" },
     { id: "tx-23", date: "2026-11-26", payee: "Whole Foods Market", category: "Groceries", amount: -88.15, note: "Top-up shop" },
+    { id: "tx-24", date: "2026-11-05", payee: "Bluebird Bakery — bread & milk", category: "Groceries", amount: -18.6, note: "Midweek basics" },
+    { id: "tx-25", date: "2026-11-06", payee: "Bean There Café — coffee with Sam", category: "Dining", amount: -12.4, note: "" },
+    { id: "tx-26", date: "2026-11-10", payee: "Paws & Claws — cat food & litter", category: "Home", amount: -32.15, note: "For Biscuit the cat" },
+    { id: "tx-27", date: "2026-11-13", payee: "Little Kickers — Leo's football club", category: "Kids", amount: -45.0, note: "Term fees" },
+    { id: "tx-28", date: "2026-11-13", payee: "Sushi Go — Maya's lunch", category: "Dining", amount: -16.25, note: "" },
+    { id: "tx-29", date: "2026-11-14", payee: "Metro card top-up", category: "Transport", amount: -60.0, note: "Second top-up, both cards" },
+    { id: "tx-30", date: "2026-11-16", payee: "Green Cross Pharmacy — vitamins", category: "Health", amount: -19.8, note: "Winter vitamins for everyone" },
+    { id: "tx-31", date: "2026-11-19", payee: "Shell — fuel", category: "Transport", amount: -48.9, note: "Family car" },
+    { id: "tx-32", date: "2026-11-19", payee: "Mop & Bucket Co — cleaning supplies", category: "Home", amount: -23.4, note: "Big clean before the in-laws visit" },
+    { id: "tx-33", date: "2026-11-21", payee: "Riverside Park — boat hire", category: "Fun", amount: -30.0, note: "Saturday rowing with the kids" },
+    { id: "tx-34", date: "2026-11-22", payee: "Whole Foods Market", category: "Groceries", amount: -64.8, note: "Weekly shop" },
+    { id: "tx-35", date: "2026-11-23", payee: "FixIt Hardware — LED bulbs", category: "Home", amount: -17.85, note: "Hall and kitchen bulbs" },
+    { id: "tx-36", date: "2026-11-25", payee: "City Power — meter top-up", category: "Utilities", amount: -38.5, note: "Prepay meter, cold snap coming" },
+    { id: "tx-37", date: "2026-11-26", payee: "Corner Bakery — class treats", category: "Kids", amount: -21.3, note: "Nina's class bake sale" },
+    { id: "tx-38", date: "2026-11-26", payee: "BookPeople — Jordan's novel", category: "Fun", amount: -18.99, note: "Hardback, his birthday pick" },
+  ],
+
+  // What October looked like in the same ten categories, so Reports can
+  // put the two months side by side. These ten figures add up to
+  // October's total in the history below — they are the same money,
+  // sliced the other way.
+  octoberByCategory: {
+    Housing: 1850.0,
+    Groceries: 968.45,
+    Dining: 214.3,
+    Transport: 388.2,
+    Utilities: 356.75,
+    Kids: 402.6,
+    Health: 121.45,
+    Fun: 268.9,
+    Home: 233.65,
+    Clothing: 175.8,
+  },
+
+  // Already known about December, shown on the dashboard so the end of
+  // November is planned against what is coming, not in a vacuum.
+  lookahead: [
+    { date: "2026-12-01", label: "December rent", detail: "City Rentals, as always on the 1st", amount: 1850.0, income: false },
+    { date: "2026-12-03", label: "Maya's salary lands", detail: "School office payroll", amount: 3900.0, income: true },
+    { date: "2026-12-05", label: "Jordan's salary lands", detail: "Bus depot payroll", amount: 2950.0, income: true },
+    { date: "2026-12-24", label: "Car insurance renews", detail: "SafeDrive, same monthly price", amount: 148.0, income: false },
   ],
 
   // Monthly spending limits the household set together on 1 November.
@@ -58,12 +104,14 @@ const HEARTH_DATA = {
     { category: "Clothing", limit: 180.0, note: "Growing kids, mostly" },
   ],
 
-  // Things the family is saving towards, with what is already in the pot.
+  // Things the family is saving towards, with what is already in the pot
+  // and the amount the family puts in on payday each month — the goals
+  // page turns that into a "you get there in …" date for each pot.
   goals: [
-    { id: "goal-1", name: "Emergency fund", saved: 5240.0, target: 8000.0, note: "Three months of rent, for peace of mind." },
-    { id: "goal-2", name: "Summer holiday by the sea", saved: 1150.0, target: 2400.0, note: "A week at the coast in July, train there and back." },
-    { id: "goal-3", name: "New washing machine", saved: 620.0, target: 900.0, note: "The old one leaks. Replace before it floods the kitchen." },
-    { id: "goal-4", name: "College top-up for Leo & Nina", saved: 3100.0, target: 5000.0, note: "A little every month, since they were small." },
+    { id: "goal-1", name: "Emergency fund", saved: 5240.0, target: 8000.0, monthly: 250.0, note: "Three months of rent, for peace of mind." },
+    { id: "goal-2", name: "Summer holiday by the sea", saved: 1150.0, target: 2400.0, monthly: 120.0, note: "A week at the coast in July, train there and back." },
+    { id: "goal-3", name: "New washing machine", saved: 620.0, target: 900.0, monthly: 70.0, note: "The old one leaks. Replace before it floods the kitchen." },
+    { id: "goal-4", name: "College top-up for Leo & Nina", saved: 3100.0, target: 5000.0, monthly: 150.0, note: "A little every month, since they were small." },
   ],
 
   // Regular bills: paid ones are ticked off, the rest are still to pay.
